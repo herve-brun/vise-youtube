@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Récupérer le validateur officiel VISE
+        uses: actions/checkout@v4
+        with:
+          repository: letilav0/VISE
+          path: vise-sdk
+          sparse-checkout: |
+            scripts/validate-luau-scripts.py
+            profiles
+            docs/ragetools-pr-patches.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Valider les scripts Luau (validateur strict VISE)
+        run: python3 vise-sdk/scripts/validate-luau-scripts.py --strict --check youtube_phone.luau youtube_phone_web.luau
+
+  build:
+    needs: validate
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Télécharger le SDK VISE (headers)
+        uses: actions/checkout@v4
+        with:
+          repository: letilav0/VISE
+          path: vise-sdk
+          sparse-checkout: |
+            sdk/include
+
+      - uses: actions/setup-dotnet@v4
+        id: dotnet
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Calculer la version
+        shell: pwsh
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}" } else { $v = "dev-${{ github.sha }}".Substring(0,7) }
+          echo "PKG_VERSION=$v" >> $env:GITHUB_ENV
+          echo "ZIP_NAME=vise-youtube-$v.zip" >> $env:GITHUB_ENV
+
+      - name: Diagnostic réseau NuGet
+        shell: pwsh
+        run: |
+          try {
+            $r = Invoke-WebRequest -Uri "https://api.nuget.org/v3/index.json" -UseBasicParsing -TimeoutSec 20
+            Write-Host "nuget.org index: HTTP $($r.StatusCode)"
+          } catch { Write-Host "nuget.org injoignable: $($_.Exception.Message)" }
+
+      - name: Builder le helper WebView2
+        shell: pwsh
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+        run: |
+          dotnet --version
+          dotnet nuget locals all --clear
+          $proj = "helper/ViseYouTubePlayer/ViseYouTubePlayer.csproj"
+          $ok = $false
+          for ($i = 1; $i -le 3 -and -not $ok; $i++) {
+            Write-Host "Tentative $i/3 : restore + publish"
+            dotnet restore $proj -v minimal
+            if ($LASTEXITCODE -eq 0) {
+              dotnet publish $proj -c Release --no-restore -v detailed -o dist/vise-youtube/plugins/ViseYouTubePlayer
+              $ok = $LASTEXITCODE -eq 0
+            }
+            if (-not $ok) { Start-Sleep -Seconds 20 }
+          }
+          if (-not $ok) { dotnet restore $proj -v detailed; exit 1 }
+
+      - name: Builder le plugin .asi
+        run: |
+          cmake -S native -B build-native -A x64 -DVISE_SDK_INCLUDE="$PWD/vise-sdk/sdk/include"
+          cmake --build build-native --config Release
+          Copy-Item "build-native/Release/vise_youtube_web.asi" "dist/vise-youtube/plugins/vise_youtube_web.asi"
+
+      - name: Assembler le paquet unique
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/vise-youtube/scripts | Out-Null
+          Copy-Item youtube_phone.luau, youtube_phone_web.luau dist/vise-youtube/scripts/
+          Copy-Item README.md, INSTALL.txt, Install.ps1 dist/vise-youtube/
+          Compress-Archive -Path dist/vise-youtube/* -DestinationPath "${{ env.ZIP_NAME }}" -Force
+          Get-Item "${{ env.ZIP_NAME }}"
+
+      - name: Publier l'unique artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vise-youtube-${{ env.PKG_VERSION }}
+          path: ${{ env.ZIP_NAME }}
+          retention-days: 30
+
+      - name: Créer la release GitHub (tags uniquement)
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" "${{ env.ZIP_NAME }}" --clobber \
+            --title "vise-youtube ${{ github.ref_name }}" \
+            --notes "Mod VISE : YouTube sur le téléphone du personnage (GTA VI). Télécharge le zip, extrais-le, puis exécute **Install.ps1 -GameDir <dossier du runner VISE>** (voir INSTALL.txt)."

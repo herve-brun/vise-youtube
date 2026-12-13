@@ -30,8 +30,8 @@ jobs:
         with:
           python-version: "3.x"
 
-      - name: Valider le script Luau (validateur strict VISE)
-        run: python3 vise-sdk/scripts/validate-luau-scripts.py --strict --check youtube_phone.luau
+      - name: Valider les scripts Luau (validateur strict VISE)
+        run: python3 vise-sdk/scripts/validate-luau-scripts.py --strict --check youtube_phone.luau youtube_phone_web.luau
 
   package:
     needs: validate
@@ -98,7 +98,7 @@ jobs:
       - name: Builder le plugin .asi
         run: |
           cmake -S native -B build-native -A x64 -DVISE_SDK_INCLUDE="$PWD/vise-sdk/sdk/include"
-          cmake --build build-native -C Release --config Release
+          cmake --build build-native --config Release
           New-Item -ItemType Directory -Force dist-win/plugins | Out-Null
           Copy-Item "build-native/Release/vise_youtube_web.asi" "dist-win/plugins/vise_youtube_web.asi"
 

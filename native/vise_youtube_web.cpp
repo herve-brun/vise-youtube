@@ -77,6 +77,8 @@ struct Pending {
 std::mutex g_pendingMu;
 std::vector<Pending> g_pending;
 
+DWORD WINAPI frame_reader_main(void*);
+
 // Processus helper.
 HANDLE g_helperStdin = nullptr;
 HANDLE g_helperStdout = nullptr;

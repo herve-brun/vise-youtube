@@ -1,0 +1,11 @@
+INSTALLATION DE vise-youtube (YouTube sur le téléphone, GTA VI)
+================================================================
+
+1. Installe VISE (voir https://github.com/letilav0/VISE#install-30-seconds).
+2. Extrais ce zip n'importe où.
+3. Copie le fichier `youtube_phone.luau` dans le dossier `scripts/` de VISE
+   (à côté de l'exécutable de ton runner : Larp\bin\, LARPSLOP\, etc.).
+4. (Optionnel) copie tes vignettes `thumb1.png`, `thumb2.png`, ... dans
+   `scripts/youtube_assets/`.
+5. Lance le jeu, ouvre le téléphone du personnage et lance l'app « YouTube »,
+   ou appuie sur F9 pour forcer l'affichage.

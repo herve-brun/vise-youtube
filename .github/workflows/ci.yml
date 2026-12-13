@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Récupérer le validateur officiel VISE
+        uses: actions/checkout@v4
+        with:
+          repository: letilav0/VISE
+          path: vise-sdk
+          sparse-checkout: |
+            scripts/validate-luau-scripts.py
+            profiles
+            docs/ragetools-pr-patches.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Valider le script Luau (validateur strict VISE)
+        run: python3 vise-sdk/scripts/validate-luau-scripts.py --strict --check youtube_phone.luau
+
+  package:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Calculer la version
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "VERSION=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=dev-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          fi
+          echo "ZIP_NAME=vise-youtube-${VERSION}.zip" >> "$GITHUB_ENV"
+
+      - name: Empaqueter le mod
+        run: |
+          mkdir -p dist/vise-youtube
+          cp youtube_phone.luau README.md INSTALL.txt dist/vise-youtube/
+          cd dist
+          zip -r "../${ZIP_NAME}" vise-youtube
+          cd ..
+          ls -la "${ZIP_NAME}"
+
+      - name: Publier le zip comme artefact du workflow
+        uses: actions/upload-artifact@v4
+        with:
+          name: vise-youtube-${{ env.VERSION }}-run${{ github.run_number }}
+          path: ${{ env.ZIP_NAME }}
+          retention-days: 30
+
+      - name: Créer une release GitHub (tags uniquement)
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" "${ZIP_NAME}" \
+            --title "vise-youtube ${GITHUB_REF_NAME}" \
+            --notes "Mod VISE : YouTube sur le téléphone du personnage (GTA VI). Télécharge le zip, extrais-le et copie **youtube_phone.luau** dans le dossier **scripts/** de VISE. Voir INSTALL.txt."

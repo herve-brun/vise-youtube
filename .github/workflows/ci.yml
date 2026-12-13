@@ -35,7 +35,7 @@ jobs:
 
   build:
     needs: validate
-    runs-on: windows-latest
+    runs-on: windows-2025
     steps:
       - uses: actions/checkout@v4
 
@@ -64,21 +64,19 @@ jobs:
         env:
           DOTNET_CLI_TELEMETRY_OPTOUT: "1"
         run: |
-          $dotnet = "${{ steps.dotnet.outputs.dotnet-path }}"
-          Write-Host "Utilisation du SDK : $dotnet"
-          & $dotnet --version
+          dotnet --version
           $proj = "helper/ViseYouTubePlayer/ViseYouTubePlayer.csproj"
           $ok = $false
           for ($i = 1; $i -le 3 -and -not $ok; $i++) {
             Write-Host "Tentative $i/3 : restore + publish"
-            & $dotnet restore $proj -v minimal
+            dotnet restore $proj -v minimal
             if ($LASTEXITCODE -eq 0) {
-              & $dotnet publish $proj -c Release --no-restore -v detailed -o dist/vise-youtube/plugins/ViseYouTubePlayer
+              dotnet publish $proj -c Release --no-restore -v detailed -o dist/vise-youtube/plugins/ViseYouTubePlayer
               $ok = $LASTEXITCODE -eq 0
             }
             if (-not $ok) { Start-Sleep -Seconds 20 }
           }
-          if (-not $ok) { & $dotnet restore $proj -v detailed; exit 1 }
+          if (-not $ok) { dotnet restore $proj -v detailed; exit 1 }
 
       - name: Builder le plugin .asi
         run: |

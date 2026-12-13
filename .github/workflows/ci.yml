@@ -67,7 +67,7 @@ jobs:
             Write-Host "Tentative $i/3 : restore + publish"
             dotnet restore $proj -v minimal
             if ($LASTEXITCODE -eq 0) {
-              dotnet publish $proj -c Release --no-restore -o dist/vise-youtube/plugins/ViseYouTubePlayer
+              dotnet publish $proj -c Release --no-restore -v detailed -o dist/vise-youtube/plugins/ViseYouTubePlayer
               $ok = $LASTEXITCODE -eq 0
             }
             if (-not $ok) { Start-Sleep -Seconds 20 }

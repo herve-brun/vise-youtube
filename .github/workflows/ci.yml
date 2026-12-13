@@ -59,7 +59,20 @@ jobs:
           echo "ZIP_NAME=vise-youtube-$v.zip" >> $env:GITHUB_ENV
 
       - name: Builder le helper WebView2
-        run: dotnet publish helper/ViseYouTubePlayer/ViseYouTubePlayer.csproj -c Release -o dist/vise-youtube/plugins/ViseYouTubePlayer
+        shell: pwsh
+        run: |
+          $proj = "helper/ViseYouTubePlayer/ViseYouTubePlayer.csproj"
+          $ok = $false
+          for ($i = 1; $i -le 3 -and -not $ok; $i++) {
+            Write-Host "Tentative $i/3 : restore + publish"
+            dotnet restore $proj -v minimal
+            if ($LASTEXITCODE -eq 0) {
+              dotnet publish $proj -c Release --no-restore -o dist/vise-youtube/plugins/ViseYouTubePlayer
+              $ok = $LASTEXITCODE -eq 0
+            }
+            if (-not $ok) { Start-Sleep -Seconds 20 }
+          }
+          if (-not $ok) { dotnet restore $proj -v detailed; exit 1 }
 
       - name: Builder le plugin .asi
         run: |

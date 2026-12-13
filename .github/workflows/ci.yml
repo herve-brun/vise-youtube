@@ -73,6 +73,7 @@ jobs:
           DOTNET_CLI_TELEMETRY_OPTOUT: "1"
         run: |
           dotnet --version
+          dotnet nuget locals all --clear
           $proj = "helper/ViseYouTubePlayer/ViseYouTubePlayer.csproj"
           $ok = $false
           for ($i = 1; $i -le 3 -and -not $ok; $i++) {

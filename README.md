@@ -27,7 +27,7 @@ Deux versions :
 ## Build from source
 
 - Plugin : `cmake -S native -B build -A x64 -DVISE_SDK_INCLUDE=<chemin sdk VISE>` puis `cmake --build build -C Release` (Visual Studio 2022, Windows SDK).
-- Helper : `dotnet publish helper/ViseYouTubePlayer -c Release` (.NET 8 + paquet WebView2).
+- Helper : `dotnet publish helper/ViseYouTubePlayer -c Release` (.NET 10 + paquet WebView2).
 - La CI GitHub Actions produit un zip prêt à l'emploi à chaque push (artefact) et une release sur les tags `v*`.
 
 ## Limites

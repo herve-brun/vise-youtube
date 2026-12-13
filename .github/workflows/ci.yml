@@ -33,49 +33,8 @@ jobs:
       - name: Valider les scripts Luau (validateur strict VISE)
         run: python3 vise-sdk/scripts/validate-luau-scripts.py --strict --check youtube_phone.luau youtube_phone_web.luau
 
-  package:
+  build:
     needs: validate
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Calculer la version
-        run: |
-          if [ "${{ github.ref_type }}" = "tag" ]; then
-            VERSION="${GITHUB_REF_NAME}"
-          else
-            VERSION="dev-${GITHUB_SHA::7}"
-          fi
-          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
-          echo "ZIP_NAME=vise-youtube-${VERSION}.zip" >> "$GITHUB_ENV"
-
-      - name: Empaqueter le mod
-        run: |
-          mkdir -p dist/vise-youtube
-          cp youtube_phone.luau README.md INSTALL.txt dist/vise-youtube/
-          cd dist
-          zip -r "../${ZIP_NAME}" vise-youtube
-          cd ..
-          ls -la "${ZIP_NAME}"
-
-      - name: Publier le zip comme artefact du workflow
-        uses: actions/upload-artifact@v4
-        with:
-          name: vise-youtube-${{ env.VERSION }}-run${{ github.run_number }}
-          path: ${{ env.ZIP_NAME }}
-          retention-days: 30
-
-      - name: Créer une release GitHub (tags uniquement)
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "${GITHUB_REF_NAME}" "${ZIP_NAME}" \
-            --title "vise-youtube ${GITHUB_REF_NAME}" \
-            --notes "Mod VISE : YouTube sur le téléphone du personnage (GTA VI). Télécharge le zip, extrais-le et suis INSTALL.txt."
-
-  build-windows:
-    needs: [validate, package]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -92,32 +51,43 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Calculer la version
+        shell: pwsh
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}" } else { $v = "dev-${{ github.sha }}".Substring(0,7) }
+          echo "VERSION=$v" >> $env:GITHUB_ENV
+          echo "ZIP_NAME=vise-youtube-$v.zip" >> $env:GITHUB_ENV
+
       - name: Builder le helper WebView2
-        run: dotnet publish helper/ViseYouTubePlayer/ViseYouTubePlayer.csproj -c Release -o dist-win/ViseYouTubePlayer
+        run: dotnet publish helper/ViseYouTubePlayer/ViseYouTubePlayer.csproj -c Release -o dist/vise-youtube/plugins/ViseYouTubePlayer
 
       - name: Builder le plugin .asi
         run: |
           cmake -S native -B build-native -A x64 -DVISE_SDK_INCLUDE="$PWD/vise-sdk/sdk/include"
           cmake --build build-native --config Release
-          New-Item -ItemType Directory -Force dist-win/plugins | Out-Null
-          Copy-Item "build-native/Release/vise_youtube_web.asi" "dist-win/plugins/vise_youtube_web.asi"
+          Copy-Item "build-native/Release/vise_youtube_web.asi" "dist/vise-youtube/plugins/vise_youtube_web.asi"
 
-      - name: Empaqueter la release Windows
+      - name: Assembler le paquet unique
+        shell: pwsh
         run: |
-          if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}" } else { $v = "dev-${{ github.sha }}".Substring(0,7) }
-          Copy-Item youtube_phone.luau, youtube_phone_web.luau, README.md, INSTALL.txt dist-win/
-          Compress-Archive -Path dist-win/* -DestinationPath "vise-youtube-web-$v.zip" -Force
-          echo "WIN_ZIP=vise-youtube-web-$v.zip" >> $env:GITHUB_ENV
+          New-Item -ItemType Directory -Force dist/vise-youtube/scripts | Out-Null
+          Copy-Item youtube_phone.luau, youtube_phone_web.luau dist/vise-youtube/scripts/
+          Copy-Item README.md, INSTALL.txt, Install.ps1 dist/vise-youtube/
+          Compress-Archive -Path dist/vise-youtube/* -DestinationPath "${{ env.ZIP_NAME }}" -Force
+          Get-Item "${{ env.ZIP_NAME }}"
 
-      - name: Publier le zip Windows comme artefact
+      - name: Publier l'unique artefact
         uses: actions/upload-artifact@v4
         with:
-          name: vise-youtube-web-${{ env.WIN_ZIP }}-run${{ github.run_number }}
-          path: ${{ env.WIN_ZIP }}
+          name: vise-youtube-${{ env.VERSION }}
+          path: ${{ env.ZIP_NAME }}
           retention-days: 30
 
-      - name: Attacher le zip à la release (tags uniquement)
+      - name: Créer la release GitHub (tags uniquement)
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.ref_name }}" "${{ env.WIN_ZIP }}" --clobber
+        run: |
+          gh release create "${{ github.ref_name }}" "${{ env.ZIP_NAME }}" --clobber \
+            --title "vise-youtube ${{ github.ref_name }}" \
+            --notes "Mod VISE : YouTube sur le téléphone du personnage (GTA VI). Télécharge le zip, extrais-le, puis exécute **Install.ps1 -GameDir <dossier du runner VISE>** (voir INSTALL.txt)."

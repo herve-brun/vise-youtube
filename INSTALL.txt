@@ -1,17 +1,21 @@
 INSTALLATION DE vise-youtube (YouTube sur le téléphone, GTA VI)
 ================================================================
 
-VERSION SIMULÉE (Windows + Linux, aucune compilation)
-  1. Installe VISE (https://github.com/letilav0/VISE#install-30-seconds).
-  2. Copie `youtube_phone.luau` dans le dossier `scripts/` de VISE.
-  3. (Optionnel) vignettes `thumb1.png`, ... dans `scripts/youtube_assets/`.
-  4. Dans le jeu : téléphone → app « YouTube », ou F9.
+Prérequis : VISE installé (https://github.com/letilav0/VISE#install-30-seconds).
+Pour la version web réelle : Windows + runtime WebView2 (Microsoft Edge).
 
-VERSION WEB RÉELLE (Windows uniquement)
-  1. Installe VISE.
-  2. Copie `youtube_phone_web.luau` dans `scripts/`.
-  3. Copie `vise_youtube_web.asi` dans `plugins/`.
-  4. Copie le dossier `ViseYouTubePlayer/` dans `plugins/` (à côté du .asi).
-     Prérequis : runtime WebView2 (Edge) installé sur le PC.
-  5. Dans le jeu : téléphone → app « YouTube », ou F9 pour activer/couper.
-     Flèches + Entrée + Échap (ou manette) naviguent dans la page.
+1. Télécharge le zip de la release (ou de l'artefact CI) et extrais-le.
+2. Ouvre PowerShell dans le dossier extrait et lance :
+
+     .\Install.ps1 -GameDir "C:\Chemin\Vers\Le\Dossier\Du\Runner"
+
+   (exemples : "...\Larp\bin", "...\LARPSLOP" — le dossier qui contient
+   vise_core.dll, scripts\ et plugins\. Sans -GameDir, le dossier
+   courant est utilisé.)
+3. Le script copie automatiquement :
+     - youtube_phone.luau + youtube_phone_web.luau -> scripts\
+     - vise_youtube_web.asi + ViseYouTubePlayer\      -> plugins\
+4. Lance le jeu, puis :
+   - F9, ou téléphone -> app « YouTube » : version WEB réelle (m.youtube.com
+     dans l'écran du téléphone, navigation flèches/Entrée/Échap ou manette) ;
+   - youtube_phone.luau seul : version simulée (UI dessinée, sans réseau).

@@ -42,10 +42,11 @@ jobs:
       - name: Calculer la version
         run: |
           if [ "${{ github.ref_type }}" = "tag" ]; then
-            echo "VERSION=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+            VERSION="${GITHUB_REF_NAME}"
           else
-            echo "VERSION=dev-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+            VERSION="dev-${GITHUB_SHA::7}"
           fi
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
           echo "ZIP_NAME=vise-youtube-${VERSION}.zip" >> "$GITHUB_ENV"
 
       - name: Empaqueter le mod

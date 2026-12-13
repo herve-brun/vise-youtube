@@ -386,10 +386,7 @@ bool spawn_helper()
     g_helperStdin = inW;
     g_helperStdout = outR;
     g_helperRunning.store(true);
-    CreateThread(nullptr, 0, reinterpret_cast<LPTHREAD_START_ROUTINE>([](void*) -> DWORD {
-        reader_thread(g_helperStdout);
-        return 0;
-    }), nullptr, 0, nullptr);
+    CreateThread(nullptr, 0, &frame_reader_main, nullptr, 0, nullptr);
     log_line("helper WebView2 démarré");
     return true;
 }
@@ -397,8 +394,14 @@ bool spawn_helper()
 // --- Pont événements VISE ---
 
 const vise_host_api_v1* g_host = nullptr;
-vise_handle_t g_tick = 0;
-vise_handle_t g_cmdSub = 0;
+vise_handle_t g_tick{};
+vise_handle_t g_cmdSub{};
+
+DWORD WINAPI frame_reader_main(void*)
+{
+    reader_thread(g_helperStdout);
+    return 0;
+}
 
 void VISE_CALL on_cmd_event(void*, vise_str_view_t name, vise_str_view_t payload)
 {
@@ -498,9 +501,9 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
         return VISE_ERR_NOT_SUPPORTED;
 
     if (host->register_tick(host->ctx, &on_tick, nullptr, &g_tick) != VISE_OK)
-        return VISE_ERR_UNKNOWN;
+        return VISE_ERR_INTERNAL;
     if (host->subscribe_event(host->ctx, vise::view("yt:cmd"), &on_cmd_event, nullptr, &g_cmdSub) != VISE_OK)
-        return VISE_ERR_UNKNOWN;
+        return VISE_ERR_INTERNAL;
 
     vise_status_t status = vise::fill_info(info, "vise-youtube-web", "0.1.0", "herve-brun");
     if (status != VISE_OK)

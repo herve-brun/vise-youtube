@@ -1,0 +1,75 @@
+name: Build installable mod
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: host
+      - name: Validate source and scripts
+        run: |
+          python tools/validate.py
+          node --check mod/herve-brun.vise-youtube/scripts/vise_youtube/sdk/vise-youtube.js
+          node --check mod/herve-brun.vise-youtube/scripts/vise_youtube/sdk/youtube-bridge.js
+          cargo fmt --manifest-path host/Cargo.toml -- --check
+          rustc --test -D warnings host/src/youtube.rs -o "$env:TEMP\vise-youtube-url-tests.exe"
+          & "$env:TEMP\vise-youtube-url-tests.exe"
+      - name: Clippy
+        working-directory: host
+        run: cargo clippy --release --locked -- -D warnings
+      - name: Build the installable archive
+        run: .\tools\build.ps1
+      - name: Test the archive and both install modes
+        run: |
+          $ErrorActionPreference = "Stop"
+          $zip = Get-ChildItem -LiteralPath "out" -Filter "*.zip" | Select-Object -First 1
+          if ($null -eq $zip) { throw "No ZIP was produced." }
+          $testRoot = Join-Path $env:TEMP "vise-youtube-installer-test"
+          if (Test-Path -LiteralPath $testRoot) { Remove-Item -LiteralPath $testRoot -Recurse -Force }
+          New-Item -ItemType Directory -Path $testRoot -Force | Out-Null
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [IO.Compression.ZipFile]::ExtractToDirectory($zip.FullName, $testRoot)
+          $archive = Get-ChildItem -LiteralPath $testRoot -Directory | Select-Object -First 1
+          $installer = Join-Path $archive.FullName "install.ps1"
+          $mock = Join-Path $testRoot "mock-runner"
+          New-Item -ItemType Directory -Path (Join-Path $mock "plugins") -Force | Out-Null
+          New-Item -ItemType Directory -Path (Join-Path $mock "scripts\lib") -Force | Out-Null
+          New-Item -ItemType File -Path (Join-Path $mock "vodka.exe") -Force | Out-Null
+          New-Item -ItemType File -Path (Join-Path $mock "vise.ini") -Force | Out-Null
+          New-Item -ItemType File -Path (Join-Path $mock "scripts\lib\ui_kit_draw.luau") -Force | Out-Null
+          & $installer -RunnerPath $mock
+          foreach ($relative in @("plugins\vise-youtube.asi", "plugins\ViseYoutube\vise-youtube-host.exe", "scripts\vise_youtube_runtime.luau", "scripts\vise_youtube\apps\youtube\app.json")) {
+            if (!(Test-Path -LiteralPath (Join-Path $mock $relative) -PathType Leaf)) { throw "Direct install missing $relative" }
+          }
+          $keystone = Join-Path $testRoot "keystone-mods"
+          & $installer -ModsPath $keystone
+          foreach ($relative in @("herve-brun.vise-youtube\mod.json", "herve-brun.vise-youtube\plugins\vise-youtube.asi", "herve-brun.vise-youtube\plugins\ViseYoutube\vise-youtube-host.exe")) {
+            if (!(Test-Path -LiteralPath (Join-Path $keystone $relative) -PathType Leaf)) { throw "Keystone install missing $relative" }
+          }
+          Write-Host "Archive and installer checks passed."
+      - name: Publish the ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vise-youtube-installer
+          path: |
+            out/*.zip
+            out/SHA256SUMS.txt
+          if-no-files-found: error

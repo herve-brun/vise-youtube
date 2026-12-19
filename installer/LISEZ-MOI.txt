@@ -1,0 +1,66 @@
+VISE-YOUTUBE 0.1.0
+==================
+
+Prérequis
+---------
+- Windows 10/11 x64 avec Microsoft Edge WebView2 Runtime.
+- GTA VI PC build 1.0.2.1 avec VODKA et VISE 0.5.2 ou plus récent.
+- VISE doit être installé dans le même dossier que vodka.exe, avec vise.ini, plugins/ et scripts/lib/ui_kit_draw.luau.
+- Une connexion Internet est nécessaire pour YouTube.
+
+Installation automatique
+------------------------
+1. Fermez VODKA et le jeu.
+2. Extrayez tout le ZIP dans un dossier.
+3. Double-cliquez sur Install.cmd.
+4. Si plusieurs installations de VODKA sont détectées, relancez dans PowerShell :
+
+   .\install.ps1 -RunnerPath "D:\Games\VODKA"
+
+   Remplacez le chemin par le dossier qui contient vodka.exe.
+
+L'installateur copie uniquement vise-youtube.asi, son host et ses scripts dans
+plugins/ et scripts/ à côté de vodka.exe. Il ne modifie pas vodka.exe et ne
+télécharge rien.
+
+Installation dans un dossier mods Keystone
+------------------------------------------
+.\install.ps1 -ModsPath "D:\Games\VODKA\mods"
+
+Ensuite, utilisez votre installation Keystone habituelle (keystone check, puis
+keystone play). Ce mode est distinct de l'installation directe dans le dossier
+du runner.
+
+Utilisation
+-----------
+Dans le téléphone du personnage, ouvrez la tuile YouTube.
+
+- Croix directionnelle : déplacer le focus ou faire défiler la page.
+- A : cliquer sur l'élément sélectionné ; sans sélection, lecture/pause.
+- B : fermer directement l'app YouTube, même sur une page d'erreur réseau.
+- X : couper/réactiver le son de la vidéo.
+- Y : rechercher un champ de recherche YouTube.
+- Clavier : flèches, Entrée, Retour arrière/Échap pour l'historique quand la page le permet, K (lecture/pause), M (muet).
+
+Limites de cette première version
+---------------------------------
+- La lecture utilise le site YouTube normal dans WebView2, avec son player et
+  ses règles. Ce n'est pas un player YouTube officiel intégré à VISE.
+- La capture et l'affichage sont ceux de phone-kit : 690 x 1206, JPEG jusqu'à
+  environ 30 images/s, avec une fréquence réelle dépendant du PC et du jeu.
+- Les fenêtres/popups externes sont bloquées. YouTube peut modifier ses pages,
+  ses domaines ou ses contrôles ; une mise à jour du mod peut alors être nécessaire.
+- La compatibilité avec votre version précise de VODKA et de VISE doit être
+  validée en jeu. VODKA étant un fork de LARP, une compatibilité LARP ne suffit
+  pas à la garantir.
+- Le son est celui de WebView2/Windows ; aucune spatialisation audio GTA n'est
+  implémentée dans cette version.
+- Le profil %LOCALAPPDATA%\vise-youtube\WebView2 peut contenir votre session
+  YouTube : ne le partagez pas et ne l'ajoutez pas à une archive.
+
+Dépannage
+---------
+Consultez vise.log et vise_youtube_host.log dans le dossier de vodka.exe.
+Si la tuile n'apparaît pas, vérifiez que VISE charge bien les plugins .asi et
+les scripts .luau, puis redémarrez le jeu. Ne lancez pas le host manuellement
+pendant que le jeu est ouvert.

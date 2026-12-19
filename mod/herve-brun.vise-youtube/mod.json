@@ -1,0 +1,14 @@
+{
+  "spec": 1,
+  "id": "herve-brun.vise-youtube",
+  "name": "vise-youtube",
+  "version": "0.1.0",
+  "description": "YouTube on the GTA VI iFruit phone, derived from phone-kit. A self-contained VISE mod with a WebView2 host and no runner patch.",
+  "authors": ["Hervé Brun", "dazacode (phone-kit)"],
+  "license": "MIT OR Apache-2.0",
+  "kind": "plugin",
+  "framework": { "id": "vise", "version": ">=0.5.2" },
+  "entry": "plugins/vise-youtube.asi",
+  "builds": ["xbox-1.0.2.1"],
+  "source": "https://github.com/herve-brun/vise-youtube"
+}
